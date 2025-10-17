@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>English & Maths Quiz</title>
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    /* Background blobs */
+    .bg {
+      position: fixed; inset: 0; z-index: -1;
+      background: linear-gradient(135deg, #eef2ff, #f8fbff 60%, #fff6f0);
+      overflow: hidden;
+    }
+    .blob { position:absolute; width:50vmax; height:50vmax; border-radius: 50%; filter: blur(60px); opacity:.28; }
+    .b1 { background:#8ec5ff; left:-10vmax; top:-10vmax; animation: float1 18s infinite; }
+    .b2 { background:#ffb3d6; right:-15vmax; top:10vmax; animation: float2 22s infinite; }
+    .b3 { background:#ffd29b; left:15vmax; bottom:-15vmax; animation: float3 26s infinite; }
+
+    @keyframes float1 { 50%{ transform: translate(6vmax, 3vmax);} }
+    @keyframes float2 { 50%{ transform: translate(-5vmax, 4vmax);} }
+    @keyframes float3 { 50%{ transform: translate(4vmax, -5vmax);} }
+
+    .card {
+      border-radius: 20px;
+      box-shadow: 0 20px 50px rgba(7, 13, 46, .12);
+    }
+    .q-option:hover {
+      border-color:#0d6efd;
+      box-shadow:0 0 0 .2rem rgba(13,110,253,.25);
+    }
+    .hidden { display:none !important; }
+    .score {
+      font-size:2rem;
+      font-weight:800;
+      background: linear-gradient(180deg, #0b1021, #4766f3);
+      -webkit-background-clip:text;
+      color:transparent;
+    }
+  </style>
+</head>
+<body class="d-flex align-items-center justify-content-center vh-100">
+
+  <div class="bg">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
+
+  <div class="container">
+    <div class="card p-3">
+      <div class="card-header d-flex flex-column flex-md-row justify-content-between align-items-md-center">
+        <h1 class="h4 mb-2 mb-md-0">🧠 English & Maths Quiz</h1>
+        <div class="d-flex gap-2 flex-wrap">
+          <select id="subject" class="form-select form-select-sm">
+            <option value="english">🔥 English</option>
+            <option value="maths">🧠 Maths</option>
+          </select>
+          <input id="count" type="number" min="5" max="30" value="8" class="form-control form-control-sm" />
+          <button id="startBtn" class="btn btn-primary btn-sm">Start Quiz</button>
+          <button id="resetBtn" class="btn btn-outline-secondary btn-sm">Reset</button>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <p class="text-muted">Pick a subject, answer the questions, and see your results instantly.</p>
+
+        <div class="d-flex gap-2 flex-wrap mb-2">
+          <span class="badge bg-light text-dark" id="status">Ready</span>
+          <span class="badge bg-light text-dark" id="timer">00:00</span>
+          <span class="badge bg-light text-dark" id="scoreChip">Score: 0</span>
+          <span class="badge bg-light text-dark" id="streakChip">Streak: 0 🔥</span>
+        </div>
+
+        <div class="progress mb-3" style="height:10px;">
+          <div id="bar" class="progress-bar" style="width:0%"></div>
+        </div>
+
+        <!-- Quiz Section -->
+        <section id="quiz" class="hidden">
+          <p id="qtext" class="fw-bold"></p>
+          <div id="options" class="list-group mb-3"></div>
+          <div class="d-flex justify-content-end gap-2">
+            <button id="skipBtn" class="btn btn-outline-secondary btn-sm">Skip</button>
+            <button id="checkBtn" class="btn btn-secondary btn-sm">Check</button>
+            <button id="nextBtn" class="btn btn-primary btn-sm" disabled>Next</button>
+          </div>
+        </section>
+
+        <!-- Feedback -->
+        <section id="feedback" class="alert alert-info hidden mt-3"></section>
+
+        <!-- Final Results -->
+        <section id="final" class="hidden mt-3">
+          <div class="row">
+            <div class="col-md-6">
+              <h2 id="finalScore" class="score">0 / 0</h2>
+              <p id="finalMsg" class="text-muted">Great job!</p>
+            </div>
+            <div class="col-md-6">
+              <p><strong>Subject:</strong> <span id="finalSubject">—</span></p>
+              <p><strong>Accuracy:</strong> <span id="finalAcc">—</span></p>
+              <p><strong>Time:</strong> <span id="finalTime">—</span></p>
+              <p><strong>Best Streak:</strong> <span id="finalStreak">—</span></p>
+            </div>
+          </div>
+          <div class="mt-3 d-flex justify-content-end gap-2">
+            <button id="reviewBtn" class="btn btn-outline-secondary btn-sm">Review</button>
+            <button id="playAgainBtn" class="btn btn-primary btn-sm">Play Again</button>
+          </div>
+        </section>
+
+        <!-- Review -->
+        <section id="review" class="hidden mt-3"></section>
+      </div>
+
+      <div class="card-footer d-flex justify-content-between small text-muted">
+        <span>Single-file app • Bootstrap + JS</span>
+        <span id="highScoreNote">High score: —</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap Bundle (JS + Popper) -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    /* === SAME JS QUIZ LOGIC FROM YOUR CODE === */
+    const QUIZ_DATA = {
+      english: [
+        { q: "Choose the correctly spelled word:", options: ["definately", "definitely", "definatly", "definetly"], answer: 1 },
+        { q: "Pick the synonym of 'rapid':", options: ["slow", "swift", "dull", "late"], answer: 1 },
+        { q: "Select the correct sentence:", options: ["Its a beautiful day.", "It's a beautiful day.", "Its' a beautiful day.", "It is' a beautiful day."], answer: 1 },
+        { q: "Fill in the blank: She has lived here ____ 2018.", options: ["since", "for", "from", "by"], answer: 0 },
+        { q: "Choose the antonym of 'scarce':", options: ["rare", "plentiful", "few", "meager"], answer: 1 },
+         {
+          q: "Choose the correct synonym for 'Happy':",
+          options: ["Sad", "Joyful", "Angry", "Tired"],
+          answer: 1
+        },
+        {
+          q: "Which of the following is a verb?",
+          options: ["Run", "Beautiful", "Quickly", "Blue"],
+          answer: 0
+        },
+        {
+      q: "Choose the correct antonym for 'Brave':",
+      options: ["Courageous", "Fearful", "Strong", "Bold"],
+      answer: 1
+    },
+    {
+      q: "Which sentence is grammatically correct?",
+      options: [
+        "He don’t like mangoes.",
+        "He doesn’t likes mangoes.",
+        "He doesn’t like mangoes.",
+        "He not like mangoes."
+      ],
+      answer: 2
+    },
+    {
+      q: "Fill in the blank: We ___ friends since childhood.",
+      options: ["are", "were", "have been", "was"],
+      answer: 2
+    },
+    {
+      q: "Which word is a preposition?",
+      options: ["Run", "Blue", "Under", "Quickly"],
+      answer: 2
+    },
+    {
+      q: "Select the correct reported speech: She said, 'I am tired.'",
+      options: [
+        "She said that she is tired.",
+        "She said that she was tired.",
+        "She said she tired.",
+        "She said that she has tired."
+      ],
+      answer: 1
+    },
+      
+    {
+      q: "What is the opposite of 'Cold'?",
+      options: ["Hot", "Warm", "Cool", "Ice"],
+      answer: 0
+    },
+    {
+      q: "Identify the correctly punctuated sentence:",
+      options: [
+        "Its raining; we should stay indoors.",
+        "It's raining, we should stay indoors.",
+        "It's raining; we should stay indoors.",
+        "Its' raining, we should stay indoors."
+      ],
+      answer: 2
+    },
+    {
+      q: "Which sentence is in the passive voice?",
+      options: [
+        "The teacher explained the lesson.",
+        "The lesson was explained by the teacher.",
+        "The teacher is explaining the lesson.",
+        "The teacher will explain the lesson."
+      ],
+      answer: 1
+    },
+    {
+      q: "Choose the correct word: She has a strong ___ in education.",
+      options: ["believe", "belief", "beleaf", "belives"],
+      answer: 1
+    },
+    {
+      q: "Which sentence is correct?",
+      options: [
+        "She go to school every day.",
+        "She goes to school every day.",
+        "She going to school every day.",
+        "She gone to school every day."
+      ],
+      answer: 1
+    },
+    {
+      q: "Identify the noun:",
+      options: ["Jump", "Chair", "Red", "Quickly"],
+      answer: 1
+    },
+    {
+      q: "Which word is an adjective?",
+      options: ["Fast", "Running", "Swim", "Happily"],
+      answer: 0
+    },
+    {
+      q: "Fill in the blank: He ___ playing football.",
+      options: ["is", "are", "am", "were"],
+      answer: 0
+    },
+    {
+      q: "Which sentence uses the correct form of 'their'?",
+      options: [
+        "There going to the park tomorrow.",
+        "They’re dog is very playful.",
+        "Their house is near the school.",
+        "The book is over their."
+      ],
+      answer: 2
+    },
+    {
+      q: "What is the plural form of 'child'?",
+      options: ["Childs", "Childes", "Children", "Childrens"],
+      answer: 2
+    },
+    {
+      q: "Choose the correct article: He bought ___ apple from the market.",
+      options: ["a", "an", "the", "no article"],
+      answer: 1
+    },
+    {
+  q: "Which of these is a complex sentence?",
+  options: [
+    "I like apples.",
+    "She runs every day.",
+    "Although it was raining, we went outside.",
+    "He opened the door and left."
+  ],
+  answer: 2
+},
+{
+  q: "Choose the correct homophone: I want to ___ a new phone.",
+  options: ["buy", "by", "bye", "bee"],
+  answer: 0
+},
+{
+  q: "Which is an example of a metaphor?",
+  options: [
+    "Her smile is like the sun.",
+    "The classroom was a zoo.",
+    "He ran as fast as lightning.",
+    "She is as tall as a tree."
+  ],
+  answer: 1
+},
+{
+  q: "Fill in the blank: If I ___ rich, I would travel the world.",
+  options: ["am", "was", "were", "be"],
+  answer: 2
+},
+{
+  q: "Identify the correct passive voice: The chef cooked the meal.",
+  options: [
+    "The meal cooks the chef.",
+    "The chef has cooked the meal.",
+    "The meal was cooked by the chef.",
+    "The meal is cooking by the chef."
+  ],
+  answer: 2
+},
+    {
+      q: "Which sentence is future tense?",
+      options: [
+        "I am eating lunch.",
+        "I ate lunch.",
+        "I will eat lunch.",
+        "I was eating lunch."
+      ],
+      answer: 2
+    },
+    {
+      q: "Select the synonym of 'difficult':",
+      options: ["Easy", "Hard", "Simple", "Quick"],
+      answer: 1
+    },
+    {
+      q: "Which sentence is in past tense?",
+      options: [
+        "I eat an apple.",
+        "I am eating an apple.",
+        "I ate an apple.",
+        "I will eat an apple."
+      ],
+      answer: 2
+    },
+    {
+      q: "Choose the correct spelling:",
+      options: ["Enviroment", "Environment", "Envirunment", "Envirment"],
+      answer: 1
+    },
+    {
+      q: "Which is a pronoun?",
+      options: ["Book", "She", "Red", "Jump"],
+      answer: 1
+    },
+    {
+      q: "Fill in the blank: They ___ going to the park.",
+      options: ["is", "are", "am", "was"],
+      answer: 1
+    },
+      ],
+      maths: [
+        { q: "What is 12 × 8?", options: ["80", "88", "96", "108"], answer: 2 },
+        { q: "Solve: 45 ÷ 5", options: ["9", "8", "10", "7"], answer: 0 },
+        { q: "Which is a prime number?", options: ["21", "29", "33", "39"], answer: 1 },
+        { q: "Find the value: 3² + 4²", options: ["12", "17", "25", "7"], answer: 1 },
+        { q: "Perimeter of a rectangle 5 by 8?", options: ["13", "26", "40", "25"], answer: 1 },
+        {
+          q: "What is 5 + 7?",
+          options: ["10", "12", "14", "15"],
+          answer: 1
+        },
+         {
+      q: "What is 144 ÷ 12?",
+      options: ["10", "11", "12", "13"],
+      answer: 2
+    },
+     {
+      q: "What is the LCM of 6 and 8?",
+      options: ["12", "18", "24", "48"],
+      answer: 2
+    },
+    {
+      q: "The perimeter of a rectangle is 40 cm. If the length is 12 cm, what is the width?",
+      options: ["6 cm", "8 cm", "10 cm", "14 cm"],
+      answer: 1
+    },
+    {
+      q: "Solve: √81",
+      options: ["7", "8", "9", "10"],
+      answer: 2
+    },
+    {
+      q: "What is the sum of interior angles of a hexagon?",
+      options: ["540°", "720°", "900°", "1080°"],
+      answer: 1
+    },
+    {
+      q: "If 5x = 45, then x = ?",
+      options: ["5", "7", "8", "9"],
+      answer: 3
+    },
+    {
+  q: "What is the value of 2³ × 3²?",
+  options: ["12", "18", "36", "72"],
+  answer: 2
+},
+{
+  q: "The average of 12, 18, and 24 is:",
+  options: ["16", "18", "20", "22"],
+  answer: 1
+},
+{
+  q: "Simplify: (15 ÷ 3) + (12 ÷ 4)",
+  options: ["3", "7", "9", "11"],
+  answer: 2
+},
+{
+  q: "If the radius of a circle is 7 cm, what is its area? (Use π = 22/7)",
+  options: ["154 cm²", "144 cm²", "147 cm²", "164 cm²"],
+  answer: 0
+},
+{
+  q: "Solve for y: 3y − 7 = 11",
+  options: ["4", "5", "6", "7"],
+  answer: 2
+},
+    {
+      q: "Find the next number in the sequence: 2, 4, 8, 16, __?",
+      options: ["18", "20", "24", "32"],
+      answer: 3
+    },
+    {
+      q: "What is the cube of 3?",
+      options: ["9", "18", "27", "36"],
+      answer: 2
+    },
+    {
+      q: "If a triangle has sides 3, 4, 5, it is a:",
+      options: ["Equilateral", "Isosceles", "Scalene Right-angled", "None"],
+      answer: 2
+    },
+    {
+      q: "Simplify: 50% of 200",
+      options: ["50", "75", "100", "150"],
+      answer: 2
+    },
+        {
+          q: "What is 9 × 3?",
+          options: ["27", "21", "18", "36"],
+          answer: 0
+        },
+         {
+      q: "If a train travels 60 km in 1.5 hours, what is its speed?",
+      options: ["30 km/h", "40 km/h", "45 km/h", "50 km/h"],
+      answer: 2
+    },
+    {
+      q: "Solve: (12 × 4) ÷ (6 + 2)",
+      options: ["5", "6", "8", "12"],
+      answer: 1
+    },
+    {
+      q: "The average of 20, 25, 30, and 35 is:",
+      options: ["25", "27.5", "28", "30"],
+      answer: 1
+    },
+        {
+      q: "Find the area of a rectangle with length 6 and width 4.",
+      options: ["20", "22", "24", "26"],
+      answer: 2
+    },
+        {
+      q: "What is 100 ÷ 25?",
+      options: ["2", "3", "4", "5"],
+      answer: 2
+    },
+         {
+      q: "What is 5 + 7?",
+      options: ["10", "12", "14", "15"],
+      answer: 1
+    },
+    {
+      q: "What is 9 × 3?",
+      options: ["27", "21", "18", "36"],
+      answer: 0
+    },
+    {
+      q: "What is 15 ÷ 3?",
+      options: ["3", "4", "5", "6"],
+      answer: 2
+    },
+    {
+      q: "What is the square of 8?",
+      options: ["64", "32", "16", "48"],
+      answer: 0
+    },
+    {
+      q: "Simplify: 2(3 + 4)",
+      options: ["14", "12", "16", "18"],
+      answer: 0
+    },
+    {
+      q: "What is the value of π (approx)?",
+      options: ["2.14", "3.14", "3.41", "4.13"],
+      answer: 1
+    },
+    {
+      q: "Solve: 25 – 17",
+      options: ["6", "7", "8", "9"],
+      answer: 2
+    },
+    {
+      q: "What is 12 ÷ 4 × 2?",
+      options: ["1.5", "6", "8", "12"],
+      answer: 2
+    },
+    {
+      q: "Which is a prime number?",
+      options: ["4", "9", "11", "15"],
+      answer: 2
+    },
+    {
+      q: "Find the perimeter of a square with side 5cm.",
+      options: ["10cm", "15cm", "20cm", "25cm"],
+      answer: 2
+    }
+      ]
+    };
+
+    const el = id => document.getElementById(id);
+    const subjectSel = el('subject'), countInput = el('count'),
+      startBtn = el('startBtn'), resetBtn = el('resetBtn'),
+      quizSec = el('quiz'), qtext = el('qtext'), optionsEl = el('options'),
+      checkBtn = el('checkBtn'), nextBtn = el('nextBtn'), skipBtn = el('skipBtn'),
+      bar = el('bar'), statusChip = el('status'), timerChip = el('timer'),
+      scoreChip = el('scoreChip'), streakChip = el('streakChip'),
+      feedback = el('feedback'), final = el('final'), finalScore = el('finalScore'),
+      finalMsg = el('finalMsg'), finalSubject = el('finalSubject'), finalAcc = el('finalAcc'),
+      finalTime = el('finalTime'), finalStreak = el('finalStreak'), review = el('review'),
+      reviewBtn = el('reviewBtn'), playAgainBtn = el('playAgainBtn'), highScoreNote = el('highScoreNote');
+
+    let state = {};
+
+    function initState(){
+      state = { subject: subjectSel.value, pool: [], index:0, total:Math.max(3,Math.min(20,parseInt(countInput.value)||8)),
+        correct:0, streak:0, bestStreak:0, answers:[], selected:null, startTime:null, elapsed:0, timerId:null };
+      statusChip.textContent="Ready"; timerChip.textContent="00:00"; scoreChip.textContent="Score: 0"; streakChip.textContent="Streak: 0 🔥";
+      bar.style.width="0%"; quizSec.classList.add("hidden"); feedback.classList.add("hidden"); final.classList.add("hidden"); review.classList.add("hidden");
+      loadHighScoreNote();
+    }
+
+    function start(){
+      initState();
+      let pool = [...QUIZ_DATA[state.subject]]; pool.sort(()=>Math.random()-0.5);
+      state.pool = pool.slice(0,state.total);
+      state.startTime=Date.now(); state.timerId=setInterval(updateTimer,1000);
+      quizSec.classList.remove("hidden");
+      statusChip.textContent=`Question 1 of ${state.total}`;
+      renderQuestion();
+    }
+
+    function updateTimer(){ state.elapsed=Math.floor((Date.now()-state.startTime)/1000);
+      let m=String(Math.floor(state.elapsed/60)).padStart(2,"0"), s=String(state.elapsed%60).padStart(2,"0");
+      timerChip.textContent=`${m}:${s}`; }
+
+    function renderQuestion(){
+      let q=state.pool[state.index]; qtext.textContent=q.q; optionsEl.innerHTML="";
+      q.options.forEach((t,i)=>{ let btn=document.createElement("label"); btn.className="list-group-item list-group-item-action q-option";
+        btn.innerHTML=`<input type="radio" name="opt" value="${i}" class="form-check-input me-2"> ${t}`;
+        btn.onclick=()=>state.selected=i; optionsEl.appendChild(btn); });
+      checkBtn.disabled=false; nextBtn.disabled=true; skipBtn.disabled=false;
+      bar.style.width=`${(state.index/state.total)*100}%`;
+    }
+
+    function check(){
+      if(state.selected==null) return;
+      let correct=state.selected===state.pool[state.index].answer;
+      state.answers.push({q:state.pool[state.index].q, chosen:state.selected, correctIndex:state.pool[state.index].answer, correct});
+      if(correct){ state.correct++; state.streak++; state.bestStreak=Math.max(state.bestStreak,state.streak); feedback.textContent="✅ Correct!"; feedback.classList.replace("hidden","alert-success"); }
+      else{ state.streak=0; feedback.textContent=`❌ Wrong. Answer: ${state.pool[state.index].options[state.pool[state.index].answer]}`; feedback.classList.replace("hidden","alert-danger"); }
+      scoreChip.textContent=`Score: ${state.correct}`; streakChip.textContent=`Streak: ${state.streak} 🔥`;
+      checkBtn.disabled=true; nextBtn.disabled=false; skipBtn.disabled=true;
+    }
+
+    function next(){ if(state.index<state.total-1){ state.index++; statusChip.textContent=`Question ${state.index+1} of ${state.total}`; renderQuestion(); feedback.classList.add("hidden"); }
+      else finish(); }
+
+    function skip(){ state.answers.push({q:state.pool[state.index].q, chosen:null, correctIndex:state.pool[state.index].answer, correct:false});
+      state.streak=0; next(); }
+
+    function finish(){
+      clearInterval(state.timerId); bar.style.width="100%"; quizSec.classList.add("hidden"); final.classList.remove("hidden");
+      let acc=Math.round((state.correct/state.total)*100); finalScore.textContent=`${state.correct} / ${state.total}`;
+      finalSubject.textContent=state.subject; finalAcc.textContent=`${acc}%`; finalTime.textContent=timerChip.textContent; finalStreak.textContent=state.bestStreak;
+      finalMsg.textContent=acc>=75?"Great work! ✅":acc>=50?"Keep practicing 💪":"Try again 🔁"; maybeSaveHighScore(acc); buildReview();
+    }
+
+    function buildReview(){ review.innerHTML="<h5>Review</h5>"; state.answers.forEach((a,i)=>{ let div=document.createElement("div"); div.className="border rounded p-2 mb-2";
+      div.innerHTML=`<strong>Q${i+1}:</strong> ${a.q}<br> Your answer: ${a.chosen!=null?state.pool[i].options[a.chosen]:"—"}<br> Correct: ${state.pool[i].options[a.correctIndex]} ${a.correct?"✅":"❌"}`;
+      review.appendChild(div); }); }
+
+    function loadHighScoreNote(){ let k="quiz_hs_"+subjectSel.value, hs=JSON.parse(localStorage.getItem(k)||"null");
+      highScoreNote.textContent=hs?`High score (${subjectSel.value}): ${hs.acc}% in ${hs.time}`:"High score: —"; }
+
+    function maybeSaveHighScore(acc){ let k="quiz_hs_"+state.subject, prev=JSON.parse(localStorage.getItem(k)||"null"),
+        cur={acc,time:timerChip.textContent,streak:state.bestStreak}; if(!prev||acc>prev.acc||state.bestStreak>prev.streak) localStorage.setItem(k,JSON.stringify(cur)); loadHighScoreNote(); }
+
+    startBtn.onclick=start; resetBtn.onclick=initState; subjectSel.onchange=initState;
+    checkBtn.onclick=check; nextBtn.onclick=next; skipBtn.onclick=skip;
+    reviewBtn.onclick=()=>review.classList.toggle("hidden"); playAgainBtn.onclick=()=>{initState();start();};
+    initState();
+ </script>
+</body>
+</html>
